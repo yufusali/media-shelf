@@ -1,0 +1,258 @@
+:root {
+  --bg: #111318;
+  --panel: #1a1e26;
+  --text: #eef2f7;
+  --muted: #98a2b3;
+  --accent: #66c0f4;
+  --danger: #e05252;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  background: var(--panel);
+  border-bottom: 1px solid #2b313d;
+}
+
+.brand { font-weight: 700; font-size: 18px; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.tab {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+.tab.active {
+  color: var(--text);
+  background: #273040;
+  border-color: #3d4b63;
+}
+
+.actions { display: flex; gap: 8px; }
+
+.status-bar {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 20px;
+  font-size: 12px;
+  color: var(--muted);
+  background: #141820;
+}
+
+.stage { padding: 28px 20px 60px; max-width: 1200px; margin: 0 auto; }
+
+/* Books & Manga: Vertical Spines on Wooden Shelf */
+.shelf-books, .shelf-manga {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  min-height: 280px;
+  padding: 24px 18px 0;
+  border-bottom: 16px solid #4a3222;
+  background: linear-gradient(180deg, #1b1714 0%, #261e18 100%);
+  border-radius: 10px 10px 0 0;
+  overflow-x: auto;
+}
+
+.spine {
+  width: 56px;
+  min-width: 56px;
+  height: 230px;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 6px;
+  border-radius: 4px 4px 0 0;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.6);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.spine:hover {
+  transform: translateY(-16px) rotate(-1.5deg);
+  box-shadow: 0 12px 24px rgba(0,0,0,0.5);
+}
+
+/* Shows & Anime: Media Cases */
+.shelf-shows, .shelf-anime {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 18px;
+  padding: 20px;
+  background: #171b22;
+  border-radius: 10px;
+  border-bottom: 10px solid #2d3545;
+}
+
+.case-card {
+  background: #232a36;
+  border-left: 8px solid #4f8ef7;
+  border-radius: 4px 8px 8px 4px;
+  padding: 12px;
+  min-height: 200px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.case-card:hover { transform: translateY(-8px) scale(1.02); }
+
+/* Movies: Theater Poster Wall */
+.shelf-movies {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 22px;
+  padding: 24px;
+  background: #0d0f13;
+  border-radius: 12px;
+}
+
+.poster-card {
+  aspect-ratio: 2 / 3;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 3px solid #2a2f3a;
+  background-size: cover;
+  background-position: center;
+  background-color: #1f2430;
+  display: flex;
+  align-items: flex-end;
+  cursor: pointer;
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.poster-card:hover {
+  transform: scale(1.04) translateY(-6px);
+  box-shadow: 0 18px 34px rgba(0,0,0,0.7);
+}
+
+.poster-title {
+  width: 100%;
+  padding: 10px;
+  background: linear-gradient(transparent, rgba(0,0,0,0.9));
+  font-weight: 600;
+  font-size: 13px;
+}
+
+/* Games: Box Shelf */
+.shelf-games {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 16px;
+}
+
+.game-box {
+  background: linear-gradient(145deg, #212a3a, #161b26);
+  border: 1px solid #38465e;
+  border-top: 14px solid var(--accent);
+  border-radius: 8px;
+  padding: 14px;
+  min-height: 170px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.game-box:hover { transform: translateY(-8px); }
+
+.meta-tag { font-size: 11px; color: var(--muted); }
+
+/* Modals & Focus */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.72);
+  backdrop-filter: blur(6px);
+  display: grid;
+  place-items: center;
+  z-index: 50;
+}
+
+.hidden { display: none; }
+
+.focus-card, .modal-card {
+  position: relative;
+  width: min(520px, 92vw);
+  background: var(--panel);
+  border: 1px solid #364154;
+  border-radius: 14px;
+  padding: 24px;
+  animation: popIn 0.2s ease;
+}
+
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.94) translateY(10px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.close-btn {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 24px;
+  cursor: pointer;
+}
+
+label { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; font-size: 13px; }
+
+input, select, textarea {
+  background: #10141b;
+  color: var(--text);
+  border: 1px solid #323c4e;
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-family: inherit;
+}
+
+.focus-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.progress-row { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.focus-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; }
+.focus-meta { display: flex; gap: 8px; margin-bottom: 8px; }
+
+.badge { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: #29384d; color: var(--accent); }
+.badge.muted { color: var(--muted); }
+
+.btn {
+  border: 1px solid #3c485c;
+  border-radius: 7px;
+  padding: 7px 12px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--text);
+  background: #232a36;
+}
+.btn.primary { background: #2b7bbb; border-color: #3a92d8; }
+.btn.secondary { background: #1e293b; }
+.btn.ghost { background: transparent; }
+.btn.danger { background: var(--danger); border-color: var(--danger); }
+.btn.full { width: 100%; }
