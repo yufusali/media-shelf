@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Media Shelf</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Media Shelf</div>
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-type="books">Books</button>
+      <button class="tab" data-type="manga">Manga</button>
+      <button class="tab" data-type="shows">Shows</button>
+      <button class="tab" data-type="anime">Anime</button>
+      <button class="tab" data-type="movies">Movies</button>
+      <button class="tab" data-type="games">Games</button>
+    </nav>
+    <div class="actions">
+      <button id="pickNextBtn" class="btn secondary">Pick Next</button>
+      <button id="addItemBtn" class="btn primary">+ Add</button>
+      <button id="authBtn" class="btn ghost">Sign In</button>
+    </div>
+  </header>
+
+  <div class="status-bar">
+    <span id="userStatus">Local cache only (sign in to cloud-sync)</span>
+    <span id="syncStatus"></span>
+  </div>
+
+  <main class="stage">
+    <section id="shelfContainer" class="shelf-books"></section>
+  </main>
+
+  <!-- Focus Modal -->
+  <div id="focusBackdrop" class="backdrop hidden">
+    <div class="focus-card" id="focusCard">
+      <button id="closeFocusBtn" class="close-btn">&times;</button>
+      <div class="focus-meta">
+        <span id="focusType" class="badge"></span>
+        <span id="focusStatus" class="badge muted"></span>
+      </div>
+      <h2 id="focusTitle"></h2>
+      <div class="focus-controls">
+        <label>
+          Status
+          <select id="focusStatusSelect">
+            <option value="planned">Planned</option>
+            <option value="in_progress">In Progress</option>
+            <option value="completed">Completed</option>
+            <option value="dropped">Dropped</option>
+          </select>
+        </label>
+        <label>
+          Rating (1–10)
+          <input type="number" id="focusRating" min="1" max="10" step="0.5" />
+        </label>
+        <div class="progress-row">
+          <span>Progress: <strong id="focusProgressText">0</strong></span>
+          <button id="incProgressBtn" class="btn secondary">+1</button>
+        </div>
+      </div>
+      <label class="review-label">
+        Review / Notes
+        <textarea id="focusReview" rows="4" placeholder="Thoughts, favorite arcs, or where you left off..."></textarea>
+      </label>
+      <div class="focus-actions">
+        <button id="deleteItemBtn" class="btn danger">Delete</button>
+        <button id="saveFocusBtn" class="btn primary">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Item Modal -->
+  <div id="addBackdrop" class="backdrop hidden">
+    <div class="modal-card">
+      <button id="closeAddBtn" class="close-btn">&times;</button>
+      <h2>Add to Shelf</h2>
+      <form id="addForm">
+        <label>
+          Title
+          <input type="text" id="addTitle" required />
+        </label>
+        <label>
+          Shelf
+          <select id="addType">
+            <option value="books">Books</option>
+            <option value="manga">Manga</option>
+            <option value="shows">Shows</option>
+            <option value="anime">Anime</option>
+            <option value="movies">Movies</option>
+            <option value="games">Games</option>
+          </select>
+        </label>
+        <label>
+          Status
+          <select id="addStatus">
+            <option value="planned">Planned</option>
+            <option value="in_progress">In Progress</option>
+            <option value="completed">Completed</option>
+          </select>
+        </label>
+        <label>
+          Cover / Poster URL (optional)
+          <input type="url" id="addCover" placeholder="https://..." />
+        </label>
+        <button type="submit" class="btn primary full">Add Item</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Auth Modal -->
+  <div id="authBackdrop" class="backdrop hidden">
+    <div class="modal-card">
+      <button id="closeAuthBtn" class="close-btn">&times;</button>
+      <h2>Sign In / Create Account</h2>
+      <form id="authForm">
+        <label>
+          Email
+          <input type="email" id="authEmail" required />
+        </label>
+        <label>
+          Password
+          <input type="password" id="authPassword" minlength="6" required />
+        </label>
+        <div class="focus-actions">
+          <button type="button" id="signUpBtn" class="btn secondary">Sign Up</button>
+          <button type="submit" class="btn primary">Sign In</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
