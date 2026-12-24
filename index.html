@@ -4,11 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Media Shelf</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body data-shelf="shows">
-  <!-- Ambient Light Orbs -->
   <div class="ambient-bg">
     <div class="orb orb-1"></div>
     <div class="orb orb-2"></div>
@@ -45,7 +47,7 @@
     <section id="shelfContainer" class="shelf-shows"></section>
   </main>
 
-  <!-- Focus Modal -->
+  <!-- Big Hype Focus Popup -->
   <div id="focusBackdrop" class="backdrop hidden">
     <div class="focus-card" id="focusCard">
       <button id="closeFocusBtn" class="close-btn">&times;</button>
@@ -58,16 +60,18 @@
             <span id="focusType" class="badge"></span>
             <span id="focusSubtag" class="badge muted"></span>
           </div>
-          <h2 id="focusTitle"></h2>
 
-          <label class="review-label">
-            Notes / Why I want to check it out
-            <textarea id="focusReview" rows="5" placeholder="Drop a reminder, recommendation, or vibe note..."></textarea>
-          </label>
+          <h2 id="focusTitle" class="hero-title"></h2>
+
+          <div id="focusStats" class="stats-grid">
+            <div class="stat-pill">Loading stats...</div>
+          </div>
+
+          <p id="focusHook" class="hook-text">Pulling ratings & hype details...</p>
 
           <div class="focus-actions">
+            <a id="focusExternalLink" class="btn secondary hidden" target="_blank" rel="noopener">See More</a>
             <button id="deleteItemBtn" class="btn danger">Remove</button>
-            <button id="saveFocusBtn" class="btn primary">Save Notes</button>
           </div>
         </div>
       </div>
@@ -95,7 +99,7 @@
         <label>
           Title
           <div class="search-row">
-            <input type="text" id="addTitle" placeholder="Type a title (e.g. Dune, Dandadan, Elden Ring)" required />
+            <input type="text" id="addTitle" placeholder="Type a title (e.g. Dandadan, Elden Ring)" required />
             <button type="button" id="searchCoverBtn" class="btn secondary">Find Art</button>
           </div>
         </label>
@@ -107,11 +111,6 @@
             <button type="button" id="cycleCoverBtn" class="btn ghost small">Next image</button>
           </div>
         </div>
-
-        <label>
-          Notes (optional)
-          <textarea id="addNote" rows="2" placeholder="Who recommended it, mood, etc."></textarea>
-        </label>
 
         <button type="submit" id="submitAddBtn" class="btn primary full">Add to Shelf</button>
       </form>
