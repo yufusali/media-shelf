@@ -524,3 +524,72 @@ input:focus, select:focus, textarea:focus {
 .btn.danger { background: var(--danger); border: none; }
 .btn.full { width: 100%; }
 .btn.small { padding: 4px 10px; font-size: 11px; width: fit-content; }
+
+
+.focus-card {
+  width: min(740px, 95vw);
+  background: linear-gradient(145deg, rgba(16, 20, 32, 0.96), rgba(9, 11, 18, 0.98));
+  border: 1px solid var(--accent);
+  box-shadow: 0 0 70px var(--accent-glow), 0 30px 80px rgba(0, 0, 0, 0.9);
+  border-radius: 22px;
+  padding: 32px;
+}
+
+.focus-layout {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 28px;
+  align-items: center;
+}
+
+.hero-title {
+  font-family: "Syne", sans-serif;
+  font-size: clamp(2rem, 4.5vw, 3.3rem);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  margin: 10px 0 18px;
+  background: linear-gradient(135deg, #ffffff 35%, var(--accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.stats-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.stat-pill {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.stat-pill strong {
+  color: var(--accent);
+  margin-right: 4px;
+}
+
+.hook-text {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted);
+  margin: 0 0 22px;
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.focus-actions a.btn {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
