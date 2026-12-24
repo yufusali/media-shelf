@@ -1,19 +1,12 @@
 const SUPABASE_URL = "https://gseinnfzgnvoimdfkgpx.supabase.co";
 const SUPABASE_KEY = "sb_publishable_ZPjrQ8t6XJ3pqt-eQPf8yw_UrLcqyEp";
-const CACHE_KEY = "media_shelf_cache_v1";
-const TYPES = ["books", "manga", "shows", "anime", "movies", "games"];
-const SPINE_COLORS = ["#7c3aed", "#0284c7", "#059669", "#d97706", "#dc2626", "#db2777"];
+const CACHE_KEY = "media_shelf_v2";
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-let state = loadCache();
-let activeType = "books";
-let selectedId = null;
-let currentUser = null;
-let saveTimer = null;
-
+// 4 shelves: shows (includes anime), movies, books (includes manga), games
 function emptyData() {
-  return { books: [], manga: [], shows: [], anime: [], movies: [], games: [] };
+  return { shows: [], movies: [], books: [], games: [] };
 }
 
 function loadCache() {
@@ -23,6 +16,21 @@ function loadCache() {
   } catch {
     return emptyData();
   }
+}
+
+let state = loadCache();
+let activeShelf = "shows";
+let selectedId = null;
+let currentUser = null;
+let saveTimer = null;
+
+// Cover search state
+let foundCovers = [];
+let coverIndex = 0;
+
+function fallbackCover(title) {
+  const safe = encodeURIComponent(title.slice(0, 22));
+  return `https://placehold.co/400x600/141826/38bdf8?text=${safe}`;
 }
 
 function persistLocal() {
@@ -40,7 +48,7 @@ function scheduleCloudSave() {
       data: state,
       updated_at: new Date().toISOString()
     });
-    document.getElementById("syncStatus").textContent = error ? "Sync error" : "Saved to cloud";
+    document.getElementById("syncStatus").textContent = error ? "Sync error" : "Synced";
   }, 400);
 }
 
@@ -53,145 +61,236 @@ async function pullCloudState() {
     .maybeSingle();
 
   if (!error && data?.data) {
-    state = { ...emptyData(), ...data.data };
+    // Merge old keys if present
+    const d = data.data;
+    state = {
+      shows: [...(d.shows || []), ...(d.anime || []).map(x => ({ ...x, subtag: "Anime" }))],
+      movies: d.movies || [],
+      books: [...(d.books || []), ...(d.manga || []).map(x => ({ ...x, subtag: "Manga" }))],
+      games: d.games || []
+    };
     persistLocal();
-  } else if (!error && !data) {
-    await sb.from("user_shelves").upsert({
-      user_id: currentUser.id,
-      data: state,
-      updated_at: new Date().toISOString()
-    });
   }
   renderShelf();
 }
 
+/* ---------- Automatic Online Image Search (No API Key Needed) ---------- */
+async function searchCoversOnline(title, category) {
+  const q = encodeURIComponent(title.trim());
+  if (!q) return [];
+
+  try {
+    if (category === "anime" || category === "manga") {
+      const endpoint = category === "anime" ? "anime" : "manga";
+      const res = await fetch(`https://api.jikan.moe/v4/${endpoint}?q=${q}&limit=6`);
+      const json = await res.json();
+      return (json.data || [])
+        .map(x => x.images?.jpg?.large_image_url || x.images?.jpg?.image_url)
+        .filter(Boolean);
+    }
+
+    if (category === "books") {
+      const res = await fetch(`https://openlibrary.org/search.json?title=${q}&limit=8`);
+      const json = await res.json();
+      return (json.docs || [])
+        .filter(d => d.cover_i)
+        .map(d => `https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg`);
+    }
+
+    if (category === "shows") {
+      const res = await fetch(`https://api.tvmaze.com/search/shows?q=${q}`);
+      const json = await res.json();
+      return (json || [])
+        .map(x => x.show?.image?.original || x.show?.image?.medium)
+        .filter(Boolean);
+    }
+
+    if (category === "movies") {
+      const res = await fetch(`https://itunes.apple.com/search?term=${q}&media=movie&limit=6`);
+      const json = await res.json();
+      return (json.results || [])
+        .map(x => x.artworkUrl100?.replace("100x100", "600x900"))
+        .filter(Boolean);
+    }
+
+    if (category === "games") {
+      const res = await fetch(`https://itunes.apple.com/search?term=${q}&media=software&entity=software&limit=6`);
+      const json = await res.json();
+      return (json.results || [])
+        .map(x => x.artworkUrl512 || x.artworkUrl100?.replace("100x100", "600x600"))
+        .filter(Boolean);
+    }
+  } catch (err) {
+    console.warn("Image lookup failed:", err);
+  }
+  return [];
+}
+
+async function runCoverPreview() {
+  const title = document.getElementById("addTitle").value.trim();
+  const cat = document.getElementById("addType").value;
+  if (!title) return;
+
+  const wrap = document.getElementById("coverPreviewWrap");
+  const statusText = document.getElementById("coverStatusText");
+  wrap.classList.remove("hidden");
+  statusText.textContent = "Searching online...";
+
+  foundCovers = await searchCoversOnline(title, cat);
+  coverIndex = 0;
+
+  if (foundCovers.length) {
+    document.getElementById("coverPreview").src = foundCovers[0];
+    statusText.textContent = `Found ${foundCovers.length} image(s)`;
+  } else {
+    document.getElementById("coverPreview").src = fallbackCover(title);
+    statusText.textContent = "No art found (using placeholder)";
+  }
+}
+
+/* ---------- Rendering ---------- */
 function renderShelf() {
+  document.body.dataset.shelf = activeShelf;
   const container = document.getElementById("shelfContainer");
-  container.className = `shelf-${activeType}`;
-  const items = state[activeType] || [];
+  container.className = `shelf-${activeShelf}`;
+  const items = state[activeShelf] || [];
   container.innerHTML = "";
 
   if (!items.length) {
-    container.innerHTML = `<p class="meta-tag">No ${activeType} yet. Click + Add.</p>`;
+    container.innerHTML = `<div class="empty-state">Nothing in your <strong>${activeShelf}</strong> list yet. Click <strong>+ Add</strong> and it will grab the cover art automatically.</div>`;
     return;
   }
 
+  const cardClass =
+    activeShelf === "books" ? "book-card" :
+    activeShelf === "movies" ? "movie-card" :
+    activeShelf === "games" ? "game-card" : "show-card";
+
   items.forEach((item, idx) => {
     const el = document.createElement("div");
+    el.className = cardClass;
+    el.style.animationDelay = `${Math.min(idx * 45, 450)}ms`;
     el.addEventListener("click", () => openFocus(item.id));
 
-    if (activeType === "books" || activeType === "manga") {
-      el.className = "spine";
-      el.style.background = SPINE_COLORS[idx % SPINE_COLORS.length];
-      el.style.height = `${195 + (idx % 4) * 18}px`;
-      el.textContent = item.title;
-    } else if (activeType === "shows" || activeType === "anime") {
-      el.className = "case-card";
-      el.innerHTML = `<strong>${item.title}</strong><span class="meta-tag">${item.status} · ep ${item.progress || 0}</span>`;
-    } else if (activeType === "movies") {
-      el.className = "poster-card";
-      if (item.cover) el.style.backgroundImage = `url("${item.cover}")`;
-      el.innerHTML = `<div class="poster-title">${item.title}</div>`;
-    } else {
-      el.className = "game-box";
-      el.innerHTML = `<strong>${item.title}</strong><span class="meta-tag">${item.status} · ${item.rating || "-"}★</span>`;
-    }
+    const badgeHtml = item.subtag ? `<span class="card-sub">${item.subtag}</span>` : "";
+    const imgUrl = item.cover || fallbackCover(item.title);
 
+    el.innerHTML = `
+      <img class="card-img" src="${imgUrl}" alt="${item.title}" loading="lazy" />
+      ${badgeHtml}
+      <div class="card-overlay">
+        <div class="card-title">${item.title}</div>
+      </div>
+    `;
     container.appendChild(el);
   });
 }
 
 function openFocus(id) {
-  const item = (state[activeType] || []).find((x) => x.id === id);
+  const item = (state[activeShelf] || []).find(x => x.id === id);
   if (!item) return;
   selectedId = id;
 
-  document.getElementById("focusType").textContent = activeType;
-  document.getElementById("focusStatus").textContent = item.status;
+  document.getElementById("focusType").textContent = activeShelf;
+  document.getElementById("focusSubtag").textContent = item.subtag || activeShelf;
   document.getElementById("focusTitle").textContent = item.title;
-  document.getElementById("focusStatusSelect").value = item.status || "planned";
-  document.getElementById("focusRating").value = item.rating ?? "";
-  document.getElementById("focusProgressText").textContent = item.progress || 0;
-  document.getElementById("focusReview").value = item.review || "";
+  document.getElementById("focusCover").src = item.cover || fallbackCover(item.title);
+  document.getElementById("focusReview").value = item.note || "";
   document.getElementById("focusBackdrop").classList.remove("hidden");
 }
 
 function closeModals() {
-  document.querySelectorAll(".backdrop").forEach((b) => b.classList.add("hidden"));
+  document.querySelectorAll(".backdrop").forEach(b => b.classList.add("hidden"));
   selectedId = null;
 }
 
-// Tabs
-document.querySelectorAll(".tab").forEach((btn) => {
+/* ---------- Events ---------- */
+document.querySelectorAll(".tab").forEach(btn => {
   btn.addEventListener("click", () => {
-    document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
     btn.classList.add("active");
-    activeType = btn.dataset.type;
+    activeShelf = btn.dataset.type;
     renderShelf();
   });
 });
 
-// Add item
 document.getElementById("addItemBtn").addEventListener("click", () => {
-  document.getElementById("addType").value = activeType;
+  document.getElementById("addType").value = activeShelf;
+  document.getElementById("coverPreviewWrap").classList.add("hidden");
+  foundCovers = [];
+  coverIndex = 0;
   document.getElementById("addBackdrop").classList.remove("hidden");
 });
 
-document.getElementById("addForm").addEventListener("submit", (e) => {
+document.getElementById("searchCoverBtn").addEventListener("click", runCoverPreview);
+
+document.getElementById("cycleCoverBtn").addEventListener("click", () => {
+  if (!foundCovers.length) return;
+  coverIndex = (coverIndex + 1) % foundCovers.length;
+  document.getElementById("coverPreview").src = foundCovers[coverIndex];
+});
+
+document.getElementById("addForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const type = document.getElementById("addType").value;
-  const item = {
+  const rawCategory = document.getElementById("addType").value;
+  const title = document.getElementById("addTitle").value.trim();
+  const note = document.getElementById("addNote").value.trim();
+  const submitBtn = document.getElementById("submitAddBtn");
+
+  // Map anime -> shows, manga -> books
+  const targetShelf =
+    rawCategory === "anime" ? "shows" :
+    rawCategory === "manga" ? "books" : rawCategory;
+
+  const subtag =
+    rawCategory === "anime" ? "Anime" :
+    rawCategory === "manga" ? "Manga" : "";
+
+  let cover = foundCovers[coverIndex] || "";
+  if (!cover) {
+    submitBtn.textContent = "Finding art...";
+    submitBtn.disabled = true;
+    const auto = await searchCoversOnline(title, rawCategory);
+    cover = auto[0] || fallbackCover(title);
+    submitBtn.textContent = "Add to Shelf";
+    submitBtn.disabled = false;
+  }
+
+  state[targetShelf].unshift({
     id: crypto.randomUUID(),
-    title: document.getElementById("addTitle").value.trim(),
-    status: document.getElementById("addStatus").value,
-    cover: document.getElementById("addCover").value.trim(),
-    progress: 0,
-    rating: null,
-    review: ""
-  };
-  state[type].unshift(item);
+    title,
+    subtag,
+    cover,
+    note
+  });
+
   scheduleCloudSave();
-  activeType = type;
-  document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.type === type));
+  activeShelf = targetShelf;
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.type === targetShelf));
   renderShelf();
   e.target.reset();
   closeModals();
 });
 
-// Focus actions
-document.getElementById("incProgressBtn").addEventListener("click", () => {
-  const item = (state[activeType] || []).find((x) => x.id === selectedId);
-  if (!item) return;
-  item.progress = (item.progress || 0) + 1;
-  document.getElementById("focusProgressText").textContent = item.progress;
-  scheduleCloudSave();
-  renderShelf();
-});
-
 document.getElementById("saveFocusBtn").addEventListener("click", () => {
-  const item = (state[activeType] || []).find((x) => x.id === selectedId);
+  const item = (state[activeShelf] || []).find(x => x.id === selectedId);
   if (!item) return;
-  item.status = document.getElementById("focusStatusSelect").value;
-  const ratingVal = parseFloat(document.getElementById("focusRating").value);
-  item.rating = Number.isNaN(ratingVal) ? null : ratingVal;
-  item.review = document.getElementById("focusReview").value;
+  item.note = document.getElementById("focusReview").value;
   scheduleCloudSave();
-  renderShelf();
   closeModals();
 });
 
 document.getElementById("deleteItemBtn").addEventListener("click", () => {
-  state[activeType] = (state[activeType] || []).filter((x) => x.id !== selectedId);
+  state[activeShelf] = (state[activeShelf] || []).filter(x => x.id !== selectedId);
   scheduleCloudSave();
   renderShelf();
   closeModals();
 });
 
-// Pick Next
 document.getElementById("pickNextBtn").addEventListener("click", () => {
-  const candidates = (state[activeType] || []).filter((x) => x.status === "planned" || x.status === "in_progress");
-  if (!candidates.length) return;
-  const pick = candidates[Math.floor(Math.random() * candidates.length)];
+  const list = state[activeShelf] || [];
+  if (!list.length) return;
+  const pick = list[Math.floor(Math.random() * list.length)];
   openFocus(pick.id);
 });
 
@@ -216,7 +315,11 @@ document.getElementById("authForm").addEventListener("submit", async (e) => {
 document.getElementById("signUpBtn").addEventListener("click", async () => {
   const email = document.getElementById("authEmail").value.trim();
   const password = document.getElementById("authPassword").value;
-  const { error } = await sb.auth.signUp({ email, password });
+  const { error } = await sb.auth.signUp({
+    email,
+    password,
+    options: { emailRedirectTo: window.location.origin + window.location.pathname }
+  });
   if (error) return alert(error.message);
   alert("Account created. Check email if confirmation is enabled.");
   closeModals();
@@ -225,6 +328,13 @@ document.getElementById("signUpBtn").addEventListener("click", async () => {
 document.getElementById("closeFocusBtn").addEventListener("click", closeModals);
 document.getElementById("closeAddBtn").addEventListener("click", closeModals);
 document.getElementById("closeAuthBtn").addEventListener("click", closeModals);
+
+// Click backdrop outside card to close
+document.querySelectorAll(".backdrop").forEach(b => {
+  b.addEventListener("click", (e) => {
+    if (e.target === b) closeModals();
+  });
+});
 
 sb.auth.onAuthStateChange(async (_event, session) => {
   currentUser = session?.user || null;
@@ -236,7 +346,7 @@ sb.auth.onAuthStateChange(async (_event, session) => {
     await pullCloudState();
   } else {
     authBtn.textContent = "Sign In";
-    status.textContent = "Local cache only (sign in to cloud-sync)";
+    status.textContent = "Local cache (sign in to sync)";
     renderShelf();
   }
 });
