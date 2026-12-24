@@ -7,68 +7,69 @@
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
-<body>
+<body data-shelf="shows">
+  <!-- Ambient Light Orbs -->
+  <div class="ambient-bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
   <header class="topbar">
-    <div class="brand">Media Shelf</div>
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>Media Shelf</span>
+    </div>
+
     <nav class="tabs" id="tabs">
-      <button class="tab active" data-type="books">Books</button>
-      <button class="tab" data-type="manga">Manga</button>
-      <button class="tab" data-type="shows">Shows</button>
-      <button class="tab" data-type="anime">Anime</button>
+      <button class="tab active" data-type="shows">Shows <small>+ Anime</small></button>
       <button class="tab" data-type="movies">Movies</button>
+      <button class="tab" data-type="books">Books <small>+ Manga</small></button>
       <button class="tab" data-type="games">Games</button>
     </nav>
+
     <div class="actions">
-      <button id="pickNextBtn" class="btn secondary">Pick Next</button>
+      <button id="pickNextBtn" class="btn glow">Pick Next</button>
       <button id="addItemBtn" class="btn primary">+ Add</button>
       <button id="authBtn" class="btn ghost">Sign In</button>
     </div>
   </header>
 
   <div class="status-bar">
-    <span id="userStatus">Local cache only (sign in to cloud-sync)</span>
+    <span id="userStatus">Local cache (sign in to sync)</span>
     <span id="syncStatus"></span>
   </div>
 
   <main class="stage">
-    <section id="shelfContainer" class="shelf-books"></section>
+    <section id="shelfContainer" class="shelf-shows"></section>
   </main>
 
   <!-- Focus Modal -->
   <div id="focusBackdrop" class="backdrop hidden">
     <div class="focus-card" id="focusCard">
       <button id="closeFocusBtn" class="close-btn">&times;</button>
-      <div class="focus-meta">
-        <span id="focusType" class="badge"></span>
-        <span id="focusStatus" class="badge muted"></span>
-      </div>
-      <h2 id="focusTitle"></h2>
-      <div class="focus-controls">
-        <label>
-          Status
-          <select id="focusStatusSelect">
-            <option value="planned">Planned</option>
-            <option value="in_progress">In Progress</option>
-            <option value="completed">Completed</option>
-            <option value="dropped">Dropped</option>
-          </select>
-        </label>
-        <label>
-          Rating (1–10)
-          <input type="number" id="focusRating" min="1" max="10" step="0.5" />
-        </label>
-        <div class="progress-row">
-          <span>Progress: <strong id="focusProgressText">0</strong></span>
-          <button id="incProgressBtn" class="btn secondary">+1</button>
+      <div class="focus-layout">
+        <div class="focus-cover-wrap">
+          <img id="focusCover" src="" alt="Cover" />
         </div>
-      </div>
-      <label class="review-label">
-        Review / Notes
-        <textarea id="focusReview" rows="4" placeholder="Thoughts, favorite arcs, or where you left off..."></textarea>
-      </label>
-      <div class="focus-actions">
-        <button id="deleteItemBtn" class="btn danger">Delete</button>
-        <button id="saveFocusBtn" class="btn primary">Save</button>
+        <div class="focus-info">
+          <div class="focus-meta">
+            <span id="focusType" class="badge"></span>
+            <span id="focusSubtag" class="badge muted"></span>
+          </div>
+          <h2 id="focusTitle"></h2>
+
+          <label class="review-label">
+            Notes / Why I want to check it out
+            <textarea id="focusReview" rows="5" placeholder="Drop a reminder, recommendation, or vibe note..."></textarea>
+          </label>
+
+          <div class="focus-actions">
+            <button id="deleteItemBtn" class="btn danger">Remove</button>
+            <button id="saveFocusBtn" class="btn primary">Save Notes</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -77,36 +78,42 @@
   <div id="addBackdrop" class="backdrop hidden">
     <div class="modal-card">
       <button id="closeAddBtn" class="close-btn">&times;</button>
-      <h2>Add to Shelf</h2>
+      <h2>Add to Your List</h2>
       <form id="addForm">
         <label>
-          Title
-          <input type="text" id="addTitle" required />
-        </label>
-        <label>
-          Shelf
+          Category
           <select id="addType">
-            <option value="books">Books</option>
-            <option value="manga">Manga</option>
-            <option value="shows">Shows</option>
-            <option value="anime">Anime</option>
+            <option value="shows">Shows (Live Action)</option>
+            <option value="anime">Shows — Anime</option>
             <option value="movies">Movies</option>
+            <option value="books">Books</option>
+            <option value="manga">Books — Manga</option>
             <option value="games">Games</option>
           </select>
         </label>
+
         <label>
-          Status
-          <select id="addStatus">
-            <option value="planned">Planned</option>
-            <option value="in_progress">In Progress</option>
-            <option value="completed">Completed</option>
-          </select>
+          Title
+          <div class="search-row">
+            <input type="text" id="addTitle" placeholder="Type a title (e.g. Dune, Dandadan, Elden Ring)" required />
+            <button type="button" id="searchCoverBtn" class="btn secondary">Find Art</button>
+          </div>
         </label>
+
+        <div id="coverPreviewWrap" class="cover-preview-wrap hidden">
+          <img id="coverPreview" src="" alt="Found cover" />
+          <div class="cover-preview-info">
+            <strong id="coverStatusText">Cover found</strong>
+            <button type="button" id="cycleCoverBtn" class="btn ghost small">Next image</button>
+          </div>
+        </div>
+
         <label>
-          Cover / Poster URL (optional)
-          <input type="url" id="addCover" placeholder="https://..." />
+          Notes (optional)
+          <textarea id="addNote" rows="2" placeholder="Who recommended it, mood, etc."></textarea>
         </label>
-        <button type="submit" class="btn primary full">Add Item</button>
+
+        <button type="submit" id="submitAddBtn" class="btn primary full">Add to Shelf</button>
       </form>
     </div>
   </div>
