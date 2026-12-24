@@ -2,9 +2,6 @@ const SUPABASE_URL = "https://gseinnfzgnvoimdfkgpx.supabase.co";
 const SUPABASE_KEY = "sb_publishable_ZPjrQ8t6XJ3pqt-eQPf8yw_UrLcqyEp";
 const CACHE_KEY = "media_shelf_v2";
 
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-// 4 shelves: shows (includes anime), movies, books (includes manga), games
 function emptyData() {
   return { shows: [], movies: [], books: [], games: [] };
 }
@@ -23,13 +20,16 @@ let activeShelf = "shows";
 let selectedId = null;
 let currentUser = null;
 let saveTimer = null;
-
-// Cover search state
 let foundCovers = [];
 let coverIndex = 0;
 
+function setStatus(msg) {
+  const el = document.getElementById("syncStatus");
+  if (el) el.textContent = msg;
+}
+
 function fallbackCover(title) {
-  const safe = encodeURIComponent(title.slice(0, 22));
+  const safe = encodeURIComponent((title || "Media").slice(0, 22));
   return `https://placehold.co/400x600/141826/38bdf8?text=${safe}`;
 }
 
@@ -37,31 +37,43 @@ function persistLocal() {
   localStorage.setItem(CACHE_KEY, JSON.stringify(state));
 }
 
+let sb = null;
+try {
+  if (window.supabase?.createClient) {
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  } else {
+    setStatus("Auth SDK failed to load");
+  }
+} catch (err) {
+  setStatus(`Auth init error: ${err.message}`);
+}
+
 function scheduleCloudSave() {
   persistLocal();
-  if (!currentUser) return;
+  if (!currentUser || !sb) return;
   clearTimeout(saveTimer);
-  document.getElementById("syncStatus").textContent = "Saving...";
+  setStatus("Saving...");
   saveTimer = setTimeout(async () => {
     const { error } = await sb.from("user_shelves").upsert({
       user_id: currentUser.id,
       data: state,
       updated_at: new Date().toISOString()
     });
-    document.getElementById("syncStatus").textContent = error ? "Sync error" : "Synced";
+    setStatus(error ? `Sync error: ${error.message}` : "Synced");
   }, 400);
 }
 
 async function pullCloudState() {
-  if (!currentUser) return;
+  if (!currentUser || !sb) return;
   const { data, error } = await sb
     .from("user_shelves")
     .select("data")
     .eq("user_id", currentUser.id)
     .maybeSingle();
 
-  if (!error && data?.data) {
-    // Merge old keys if present
+  if (error) {
+    setStatus(`Load error: ${error.message}`);
+  } else if (data?.data) {
     const d = data.data;
     state = {
       shows: [...(d.shows || []), ...(d.anime || []).map(x => ({ ...x, subtag: "Anime" }))],
@@ -70,55 +82,39 @@ async function pullCloudState() {
       games: d.games || []
     };
     persistLocal();
+    setStatus("Synced");
   }
   renderShelf();
 }
 
-/* ---------- Automatic Online Image Search (No API Key Needed) ---------- */
 async function searchCoversOnline(title, category) {
   const q = encodeURIComponent(title.trim());
   if (!q) return [];
-
   try {
     if (category === "anime" || category === "manga") {
-      const endpoint = category === "anime" ? "anime" : "manga";
-      const res = await fetch(`https://api.jikan.moe/v4/${endpoint}?q=${q}&limit=6`);
+      const res = await fetch(`https://api.jikan.moe/v4/${category}?q=${q}&limit=6`);
       const json = await res.json();
-      return (json.data || [])
-        .map(x => x.images?.jpg?.large_image_url || x.images?.jpg?.image_url)
-        .filter(Boolean);
+      return (json.data || []).map(x => x.images?.jpg?.large_image_url || x.images?.jpg?.image_url).filter(Boolean);
     }
-
     if (category === "books") {
       const res = await fetch(`https://openlibrary.org/search.json?title=${q}&limit=8`);
       const json = await res.json();
-      return (json.docs || [])
-        .filter(d => d.cover_i)
-        .map(d => `https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg`);
+      return (json.docs || []).filter(d => d.cover_i).map(d => `https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg`);
     }
-
     if (category === "shows") {
       const res = await fetch(`https://api.tvmaze.com/search/shows?q=${q}`);
       const json = await res.json();
-      return (json || [])
-        .map(x => x.show?.image?.original || x.show?.image?.medium)
-        .filter(Boolean);
+      return (json || []).map(x => x.show?.image?.original || x.show?.image?.medium).filter(Boolean);
     }
-
     if (category === "movies") {
       const res = await fetch(`https://itunes.apple.com/search?term=${q}&media=movie&limit=6`);
       const json = await res.json();
-      return (json.results || [])
-        .map(x => x.artworkUrl100?.replace("100x100", "600x900"))
-        .filter(Boolean);
+      return (json.results || []).map(x => x.artworkUrl100?.replace("100x100", "600x900")).filter(Boolean);
     }
-
     if (category === "games") {
       const res = await fetch(`https://itunes.apple.com/search?term=${q}&media=software&entity=software&limit=6`);
       const json = await res.json();
-      return (json.results || [])
-        .map(x => x.artworkUrl512 || x.artworkUrl100?.replace("100x100", "600x600"))
-        .filter(Boolean);
+      return (json.results || []).map(x => x.artworkUrl512 || x.artworkUrl100?.replace("100x100", "600x600")).filter(Boolean);
     }
   } catch (err) {
     console.warn("Image lookup failed:", err);
@@ -148,16 +144,16 @@ async function runCoverPreview() {
   }
 }
 
-/* ---------- Rendering ---------- */
 function renderShelf() {
   document.body.dataset.shelf = activeShelf;
   const container = document.getElementById("shelfContainer");
+  if (!container) return;
   container.className = `shelf-${activeShelf}`;
   const items = state[activeShelf] || [];
   container.innerHTML = "";
 
   if (!items.length) {
-    container.innerHTML = `<div class="empty-state">Nothing in your <strong>${activeShelf}</strong> list yet. Click <strong>+ Add</strong> and it will grab the cover art automatically.</div>`;
+    container.innerHTML = `<div class="empty-state">Nothing in your <strong>${activeShelf}</strong> list yet. Click <strong>+ Add</strong> to add one.</div>`;
     return;
   }
 
@@ -204,7 +200,6 @@ function closeModals() {
   selectedId = null;
 }
 
-/* ---------- Events ---------- */
 document.querySelectorAll(".tab").forEach(btn => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
@@ -237,7 +232,6 @@ document.getElementById("addForm").addEventListener("submit", async (e) => {
   const note = document.getElementById("addNote").value.trim();
   const submitBtn = document.getElementById("submitAddBtn");
 
-  // Map anime -> shows, manga -> books
   const targetShelf =
     rawCategory === "anime" ? "shows" :
     rawCategory === "manga" ? "books" : rawCategory;
@@ -294,9 +288,8 @@ document.getElementById("pickNextBtn").addEventListener("click", () => {
   openFocus(pick.id);
 });
 
-// Auth
 document.getElementById("authBtn").addEventListener("click", async () => {
-  if (currentUser) {
+  if (currentUser && sb) {
     await sb.auth.signOut();
     return;
   }
@@ -305,6 +298,7 @@ document.getElementById("authBtn").addEventListener("click", async () => {
 
 document.getElementById("authForm").addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (!sb) return alert("Supabase client not initialized.");
   const email = document.getElementById("authEmail").value.trim();
   const password = document.getElementById("authPassword").value;
   const { error } = await sb.auth.signInWithPassword({ email, password });
@@ -313,6 +307,7 @@ document.getElementById("authForm").addEventListener("submit", async (e) => {
 });
 
 document.getElementById("signUpBtn").addEventListener("click", async () => {
+  if (!sb) return alert("Supabase client not initialized.");
   const email = document.getElementById("authEmail").value.trim();
   const password = document.getElementById("authPassword").value;
   const { error } = await sb.auth.signUp({
@@ -329,26 +324,27 @@ document.getElementById("closeFocusBtn").addEventListener("click", closeModals);
 document.getElementById("closeAddBtn").addEventListener("click", closeModals);
 document.getElementById("closeAuthBtn").addEventListener("click", closeModals);
 
-// Click backdrop outside card to close
 document.querySelectorAll(".backdrop").forEach(b => {
   b.addEventListener("click", (e) => {
     if (e.target === b) closeModals();
   });
 });
 
-sb.auth.onAuthStateChange(async (_event, session) => {
-  currentUser = session?.user || null;
-  const authBtn = document.getElementById("authBtn");
-  const status = document.getElementById("userStatus");
-  if (currentUser) {
-    authBtn.textContent = "Sign Out";
-    status.textContent = `Signed in as ${currentUser.email}`;
-    await pullCloudState();
-  } else {
-    authBtn.textContent = "Sign In";
-    status.textContent = "Local cache (sign in to sync)";
-    renderShelf();
-  }
-});
+if (sb) {
+  sb.auth.onAuthStateChange(async (_event, session) => {
+    currentUser = session?.user || null;
+    const authBtn = document.getElementById("authBtn");
+    const status = document.getElementById("userStatus");
+    if (currentUser) {
+      authBtn.textContent = "Sign Out";
+      status.textContent = `Signed in as ${currentUser.email}`;
+      await pullCloudState();
+    } else {
+      authBtn.textContent = "Sign In";
+      status.textContent = "Local cache (sign in to sync)";
+      renderShelf();
+    }
+  });
+}
 
 renderShelf();
