@@ -25,16 +25,16 @@
     </div>
 
     <nav class="tabs" id="tabs">
-      <button class="tab active" data-type="shows">Shows <small>+ Anime</small></button>
-      <button class="tab" data-type="movies">Movies</button>
-      <button class="tab" data-type="books">Books <small>+ Manga</small></button>
-      <button class="tab" data-type="games">Games</button>
+      <button type="button" class="tab active" data-type="shows">Shows <small>+ Anime</small></button>
+      <button type="button" class="tab" data-type="movies">Movies</button>
+      <button type="button" class="tab" data-type="books">Books <small>+ Manga</small></button>
+      <button type="button" class="tab" data-type="games">Games</button>
     </nav>
 
     <div class="actions">
-      <button id="pickNextBtn" class="btn glow">Pick Next</button>
-      <button id="addItemBtn" class="btn primary">+ Add</button>
-      <button id="authBtn" class="btn ghost">Sign In</button>
+      <button type="button" id="pickNextBtn" class="btn glow">Pick Next</button>
+      <button type="button" id="addItemBtn" class="btn primary">+ Add</button>
+      <button type="button" id="authBtn" class="btn ghost">Sign In</button>
     </div>
   </header>
 
@@ -50,7 +50,7 @@
   <!-- Big Hype Focus Popup -->
   <div id="focusBackdrop" class="backdrop hidden">
     <div class="focus-card" id="focusCard">
-      <button id="closeFocusBtn" class="close-btn">&times;</button>
+      <button type="button" id="closeFocusBtn" class="close-btn" aria-label="Close">&times;</button>
       <div class="focus-layout">
         <div class="focus-cover-wrap">
           <img id="focusCover" src="" alt="Cover" />
@@ -60,18 +60,14 @@
             <span id="focusType" class="badge"></span>
             <span id="focusSubtag" class="badge muted"></span>
           </div>
-
           <h2 id="focusTitle" class="hero-title"></h2>
-
           <div id="focusStats" class="stats-grid">
             <div class="stat-pill">Loading stats...</div>
           </div>
-
-          <p id="focusHook" class="hook-text">Pulling ratings & hype details...</p>
-
+          <p id="focusHook" class="hook-text">Pulling ratings &amp; hype details...</p>
           <div class="focus-actions">
-            <a id="focusExternalLink" class="btn secondary hidden" target="_blank" rel="noopener">See More</a>
-            <button id="deleteItemBtn" class="btn danger">Remove</button>
+            <a id="focusExternalLink" class="btn secondary hidden" target="_blank" rel="noopener noreferrer">See More</a>
+            <button type="button" id="deleteItemBtn" class="btn danger">Remove</button>
           </div>
         </div>
       </div>
@@ -81,7 +77,7 @@
   <!-- Add Item Modal -->
   <div id="addBackdrop" class="backdrop hidden">
     <div class="modal-card">
-      <button id="closeAddBtn" class="close-btn">&times;</button>
+      <button type="button" id="closeAddBtn" class="close-btn" aria-label="Close">&times;</button>
       <h2>Add to Your List</h2>
       <form id="addForm">
         <label>
@@ -120,7 +116,7 @@
   <!-- Auth Modal -->
   <div id="authBackdrop" class="backdrop hidden">
     <div class="modal-card">
-      <button id="closeAuthBtn" class="close-btn">&times;</button>
+      <button type="button" id="closeAuthBtn" class="close-btn" aria-label="Close">&times;</button>
       <h2>Sign In / Create Account</h2>
       <form id="authForm">
         <label>
