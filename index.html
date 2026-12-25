@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 </head>
 <body data-shelf="shows">
   <div class="ambient-bg">
@@ -84,4 +84,55 @@
           <select id="addType">
             <option value="shows">Shows (Live Action)</option>
             <option value="anime">Shows — Anime</option>
-            <option value="movies">
+            <option value="movies">Movies</option>
+            <option value="books">Books</option>
+            <option value="manga">Books — Manga</option>
+            <option value="games">Games</option>
+          </select>
+        </label>
+
+        <label>
+          Title
+          <div class="search-row">
+            <input type="text" id="addTitle" placeholder="Type a title (e.g. Dandadan, Elden Ring)" required />
+            <button type="button" id="searchCoverBtn" class="btn secondary">Find Art</button>
+          </div>
+        </label>
+
+        <div id="coverPreviewWrap" class="cover-preview-wrap hidden">
+          <img id="coverPreview" src="" alt="Found cover" />
+          <div class="cover-preview-info">
+            <strong id="coverStatusText">Cover found</strong>
+            <button type="button" id="cycleCoverBtn" class="btn ghost small">Next image</button>
+          </div>
+        </div>
+
+        <button type="submit" id="submitAddBtn" class="btn primary full">Add to Shelf</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="authBackdrop" class="backdrop hidden">
+    <div class="modal-card">
+      <button type="button" id="closeAuthBtn" class="close-btn" aria-label="Close">&times;</button>
+      <h2>Sign In / Create Account</h2>
+      <form id="authForm">
+        <label>
+          Email
+          <input type="email" id="authEmail" required />
+        </label>
+        <label>
+          Password
+          <input type="password" id="authPassword" minlength="6" required />
+        </label>
+        <div class="focus-actions">
+          <button type="button" id="signUpBtn" class="btn secondary">Sign Up</button>
+          <button type="submit" class="btn primary">Sign In</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
