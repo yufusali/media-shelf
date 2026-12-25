@@ -197,7 +197,7 @@ body {
   padding: 16px;
 }
 
-.hidden { display: none !important; }
+.hidden { display: none !important; pointer-events: none; }
 
 .focus-card, .modal-card {
   position: relative;
@@ -278,7 +278,7 @@ body {
 .close-btn:hover { color: #fff; }
 
 label { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; font-size: 13px; color: var(--muted); }
-input, select, textarea {
+input, select {
   background: rgba(8, 10, 18, 0.85);
   color: var(--text);
   border: 1px solid rgba(255, 255, 255, 0.14);
