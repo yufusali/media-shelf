@@ -151,6 +151,7 @@ body[data-shelf="shows"] .theater-lights { display: flex; }
   font-size: 15px;
 }
 
+/* Shows & Movies: DVD Cases */
 .shelf-shows, .shelf-movies {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
@@ -193,6 +194,7 @@ body[data-shelf="shows"] .theater-lights { display: flex; }
   box-shadow: 0 0 36px var(--accent-glow), 0 24px 48px rgba(0, 0, 0, 0.9);
 }
 
+/* Books (+ Manga): 3D Bookshelf with Hover Rise & Click Turn */
 .shelf-books {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -271,6 +273,7 @@ body[data-shelf="shows"] .theater-lights { display: flex; }
   background: #1a1614;
 }
 
+/* Games: Clear Plastic Disc Cases + Cartridge Ridge */
 .shelf-games {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
@@ -477,4 +480,31 @@ input, select {
   text-transform: uppercase;
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(255,2
+  background: rgba(255,255,255,0.08);
+  border: 1px solid var(--accent);
+  color: var(--accent);
+}
+.badge.muted { border-color: rgba(255,255,255,0.15); color: var(--muted); }
+
+.focus-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; }
+.focus-actions a.btn { text-decoration: none; display: inline-flex; align-items: center; }
+
+.btn {
+  position: relative;
+  z-index: 2;
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 10px;
+  padding: 8px 14px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+  color: #fff;
+  background: rgba(255,255,255,0.07);
+}
+.btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border: none; }
+.btn.glow { border-color: var(--accent); box-shadow: 0 0 14px var(--accent-glow); }
+.btn.secondary { background: rgba(255,255,255,0.1); }
+.btn.ghost { background: transparent; }
+.btn.danger { background: var(--danger); border: none; }
+.btn.full { width: 100%; }
+.btn.small { padding: 4px 10px; font-size: 11px; width: fit-content; }
