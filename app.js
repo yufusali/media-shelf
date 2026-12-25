@@ -1,6 +1,6 @@
 const SUPABASE_URL = "https://gseinnfzgnvoimdfkgpx.supabase.co";
 const SUPABASE_KEY = "sb_publishable_ZPjrQ8t6XJ3pqt-eQPf8yw_UrLcqyEp";
-const CACHE_KEY = "media_shelf_v3";
+const CACHE_KEY = "media_shelf_v4";
 
 function emptyData() {
   return { shows: [], movies: [], books: [], games: [] };
@@ -57,7 +57,7 @@ try {
   if (window.supabase?.createClient) {
     sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   } else {
-    setStatus("Offline/local mode (Auth SDK missing)");
+    setStatus("Offline/local mode");
   }
 } catch (err) {
   setStatus(`Auth init error: ${err.message}`);
@@ -266,6 +266,16 @@ async function fetchItemSpotlight(item, shelf) {
   };
 }
 
+function renderTheaterLights() {
+  const wrap = document.getElementById("theaterLights");
+  if (!wrap || wrap.childElementCount) return;
+  for (let i = 0; i < 22; i++) {
+    const bulb = document.createElement("span");
+    bulb.className = "bulb";
+    wrap.appendChild(bulb);
+  }
+}
+
 async function runCoverPreview() {
   const title = document.getElementById("addTitle")?.value.trim();
   const cat = document.getElementById("addType")?.value;
@@ -291,8 +301,20 @@ async function runCoverPreview() {
   }
 }
 
+function makeCoverImg(item) {
+  const img = document.createElement("img");
+  img.className = "card-img";
+  img.loading = "lazy";
+  img.alt = item.title || "Cover";
+  img.onerror = () => { img.src = fallbackCover(item.title); };
+  img.src = item.cover || fallbackCover(item.title);
+  return img;
+}
+
 function renderShelf() {
   document.body.dataset.shelf = activeShelf;
+  renderTheaterLights();
+
   const container = document.getElementById("shelfContainer");
   if (!container) return;
   container.className = `shelf-${activeShelf}`;
@@ -304,25 +326,92 @@ function renderShelf() {
     return;
   }
 
-  const cardClass =
-    activeShelf === "books" ? "book-card" :
-    activeShelf === "movies" ? "movie-card" :
-    activeShelf === "games" ? "game-card" : "show-card";
-
   items.forEach((item, idx) => {
+    const delay = `${Math.min(idx * 45, 450)}ms`;
+
+    if (activeShelf === "books") {
+      const slot = document.createElement("div");
+      slot.className = "book-slot";
+      slot.style.animationDelay = delay;
+
+      const book3d = document.createElement("div");
+      book3d.className = "book-3d";
+
+      const spine = document.createElement("div");
+      spine.className = "book-face book-spine";
+      spine.textContent = item.title;
+
+      const front = document.createElement("div");
+      front.className = "book-face book-front";
+      front.appendChild(makeCoverImg(item));
+
+      if (item.subtag) {
+        const badge = document.createElement("span");
+        badge.className = "card-sub";
+        badge.textContent = item.subtag;
+        front.appendChild(badge);
+      }
+
+      const overlay = document.createElement("div");
+      overlay.className = "card-overlay";
+      overlay.innerHTML = `<div class="card-title">${escapeHtml(item.title)}</div>`;
+      front.appendChild(overlay);
+
+      book3d.append(spine, front);
+      slot.appendChild(book3d);
+
+      slot.addEventListener("click", () => {
+        if (!slot.classList.contains("flipped")) {
+          document.querySelectorAll(".book-slot.flipped").forEach(s => s.classList.remove("flipped"));
+          slot.classList.add("flipped");
+          setTimeout(() => openFocus(item.id), 360);
+        } else {
+          openFocus(item.id);
+        }
+      });
+
+      container.appendChild(slot);
+      return;
+    }
+
+    if (activeShelf === "games") {
+      const el = document.createElement("div");
+      el.className = "game-case";
+      el.style.animationDelay = delay;
+      el.addEventListener("click", () => openFocus(item.id));
+
+      const inner = document.createElement("div");
+      inner.className = "game-case-inner";
+      inner.appendChild(makeCoverImg(item));
+
+      const glint = document.createElement("div");
+      glint.className = "game-disc-glint";
+      inner.appendChild(glint);
+
+      if (item.subtag) {
+        const badge = document.createElement("span");
+        badge.className = "card-sub";
+        badge.textContent = item.subtag;
+        inner.appendChild(badge);
+      }
+
+      const overlay = document.createElement("div");
+      overlay.className = "card-overlay";
+      overlay.innerHTML = `<div class="card-title">${escapeHtml(item.title)}</div>`;
+      inner.appendChild(overlay);
+
+      el.appendChild(inner);
+      container.appendChild(el);
+      return;
+    }
+
+    // Shows & Movies: DVD Case / Poster
     const el = document.createElement("div");
-    el.className = cardClass;
-    el.style.animationDelay = `${Math.min(idx * 45, 450)}ms`;
+    el.className = "dvd-case";
+    el.style.animationDelay = delay;
     el.addEventListener("click", () => openFocus(item.id));
 
-    const img = document.createElement("img");
-    img.className = "card-img";
-    img.loading = "lazy";
-    img.alt = item.title || "Cover";
-    img.onerror = () => { img.src = fallbackCover(item.title); };
-    img.src = item.cover || fallbackCover(item.title);
-    el.appendChild(img);
-
+    el.appendChild(makeCoverImg(item));
     if (item.subtag) {
       const badge = document.createElement("span");
       badge.className = "card-sub";
@@ -332,10 +421,7 @@ function renderShelf() {
 
     const overlay = document.createElement("div");
     overlay.className = "card-overlay";
-    const titleDiv = document.createElement("div");
-    titleDiv.className = "card-title";
-    titleDiv.textContent = item.title;
-    overlay.appendChild(titleDiv);
+    overlay.innerHTML = `<div class="card-title">${escapeHtml(item.title)}</div>`;
     el.appendChild(overlay);
 
     container.appendChild(el);
@@ -379,6 +465,7 @@ async function openFocus(id) {
 
 function closeModals() {
   document.querySelectorAll(".backdrop").forEach(b => b.classList.add("hidden"));
+  document.querySelectorAll(".book-slot.flipped").forEach(s => s.classList.remove("flipped"));
   selectedId = null;
 }
 
