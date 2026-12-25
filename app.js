@@ -361,13 +361,10 @@ function renderShelf() {
       slot.appendChild(book3d);
 
       slot.addEventListener("click", () => {
-        if (!slot.classList.contains("flipped")) {
-          document.querySelectorAll(".book-slot.flipped").forEach(s => s.classList.remove("flipped"));
-          slot.classList.add("flipped");
-          setTimeout(() => openFocus(item.id), 360);
-        } else {
-          openFocus(item.id);
-        }
+        if (slot.classList.contains("turning")) return;
+        document.querySelectorAll(".book-slot.turning").forEach(s => s.classList.remove("turning"));
+        slot.classList.add("turning");
+        setTimeout(() => openFocus(item.id), 520);
       });
 
       container.appendChild(slot);
@@ -405,7 +402,6 @@ function renderShelf() {
       return;
     }
 
-    // Shows & Movies: DVD Case / Poster
     const el = document.createElement("div");
     el.className = "dvd-case";
     el.style.animationDelay = delay;
@@ -465,7 +461,7 @@ async function openFocus(id) {
 
 function closeModals() {
   document.querySelectorAll(".backdrop").forEach(b => b.classList.add("hidden"));
-  document.querySelectorAll(".book-slot.flipped").forEach(s => s.classList.remove("flipped"));
+  document.querySelectorAll(".book-slot.turning").forEach(s => s.classList.remove("turning"));
   selectedId = null;
 }
 
