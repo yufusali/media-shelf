@@ -69,35 +69,43 @@ function scheduleCloudSave() {
   clearTimeout(saveTimer);
   setStatus("Saving...");
   saveTimer = setTimeout(async () => {
-    const { error } = await sb.from("user_shelves").upsert({
-      user_id: currentUser.id,
-      data: state,
-      updated_at: new Date().toISOString()
-    });
-    setStatus(error ? `Sync error: ${error.message}` : "Synced");
+    try {
+      const { error } = await sb.from("user_shelves").upsert({
+        user_id: currentUser.id,
+        data: state,
+        updated_at: new Date().toISOString()
+      });
+      setStatus(error ? `Sync error: ${error.message}` : "Synced");
+    } catch (err) {
+      setStatus(`Sync error: ${err.message}`);
+    }
   }, 400);
 }
 
 async function pullCloudState() {
   if (!currentUser || !sb) return;
-  const { data, error } = await sb
-    .from("user_shelves")
-    .select("data")
-    .eq("user_id", currentUser.id)
-    .maybeSingle();
+  try {
+    const { data, error } = await sb
+      .from("user_shelves")
+      .select("data")
+      .eq("user_id", currentUser.id)
+      .maybeSingle();
 
-  if (error) {
-    setStatus(`Load error: ${error.message}`);
-  } else if (data?.data) {
-    const d = data.data;
-    state = {
-      shows: [...(d.shows || []), ...(d.anime || []).map(x => ({ ...x, subtag: "Anime" }))],
-      movies: d.movies || [],
-      books: [...(d.books || []), ...(d.manga || []).map(x => ({ ...x, subtag: "Manga" }))],
-      games: d.games || []
-    };
-    persistLocal();
-    setStatus("Synced");
+    if (error) {
+      setStatus(`Load error: ${error.message}`);
+    } else if (data?.data) {
+      const d = data.data;
+      state = {
+        shows: [...(d.shows || []), ...(d.anime || []).map(x => ({ ...x, subtag: "Anime" }))],
+        movies: d.movies || [],
+        books: [...(d.books || []), ...(d.manga || []).map(x => ({ ...x, subtag: "Manga" }))],
+        games: d.games || []
+      };
+      persistLocal();
+      setStatus("Synced");
+    }
+  } catch (err) {
+    setStatus(`Load error: ${err.message}`);
   }
   renderShelf();
 }
@@ -323,3 +331,210 @@ function renderShelf() {
     }
 
     const overlay = document.createElement("div");
+    overlay.className = "card-overlay";
+    const titleDiv = document.createElement("div");
+    titleDiv.className = "card-title";
+    titleDiv.textContent = item.title;
+    overlay.appendChild(titleDiv);
+    el.appendChild(overlay);
+
+    container.appendChild(el);
+  });
+}
+
+async function openFocus(id) {
+  const item = (state[activeShelf] || []).find(x => x.id === id);
+  if (!item) return;
+  selectedId = id;
+
+  document.getElementById("focusType").textContent = activeShelf;
+  document.getElementById("focusSubtag").textContent = item.subtag || activeShelf;
+  document.getElementById("focusTitle").textContent = item.title;
+
+  const cover = document.getElementById("focusCover");
+  if (cover) {
+    cover.onerror = () => { cover.src = fallbackCover(item.title); };
+    cover.src = item.cover || fallbackCover(item.title);
+  }
+
+  const statsEl = document.getElementById("focusStats");
+  const hookEl = document.getElementById("focusHook");
+  const linkEl = document.getElementById("focusExternalLink");
+
+  statsEl.innerHTML = `<div class="stat-pill">Loading ratings...</div>`;
+  hookEl.textContent = "Fetching live details to help you pick...";
+  linkEl.classList.add("hidden");
+
+  document.getElementById("focusBackdrop")?.classList.remove("hidden");
+
+  const info = await fetchItemSpotlight(item, activeShelf);
+  if (selectedId !== id) return;
+
+  statsEl.innerHTML = info.stats.map(s => `<div class="stat-pill">${s}</div>`).join("");
+  hookEl.textContent = info.hook;
+  linkEl.href = info.link;
+  linkEl.textContent = info.linkLabel;
+  linkEl.classList.remove("hidden");
+}
+
+function closeModals() {
+  document.querySelectorAll(".backdrop").forEach(b => b.classList.add("hidden"));
+  selectedId = null;
+}
+
+function bindEvents() {
+  document.querySelectorAll(".tab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      btn.classList.add("active");
+      activeShelf = btn.dataset.type || "shows";
+      renderShelf();
+    });
+  });
+
+  document.getElementById("addItemBtn")?.addEventListener("click", () => {
+    const addType = document.getElementById("addType");
+    if (addType) addType.value = activeShelf;
+    document.getElementById("coverPreviewWrap")?.classList.add("hidden");
+    foundCovers = [];
+    coverIndex = 0;
+    document.getElementById("addBackdrop")?.classList.remove("hidden");
+  });
+
+  document.getElementById("searchCoverBtn")?.addEventListener("click", runCoverPreview);
+
+  document.getElementById("cycleCoverBtn")?.addEventListener("click", () => {
+    if (!foundCovers.length) return;
+    coverIndex = (coverIndex + 1) % foundCovers.length;
+    const imgEl = document.getElementById("coverPreview");
+    if (imgEl) imgEl.src = foundCovers[coverIndex];
+  });
+
+  document.getElementById("addForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const rawCategory = document.getElementById("addType").value;
+    const title = document.getElementById("addTitle").value.trim();
+    const submitBtn = document.getElementById("submitAddBtn");
+    if (!title) return;
+
+    const targetShelf =
+      rawCategory === "anime" ? "shows" :
+      rawCategory === "manga" ? "books" : rawCategory;
+
+    const subtag =
+      rawCategory === "anime" ? "Anime" :
+      rawCategory === "manga" ? "Manga" : "";
+
+    let cover = foundCovers[coverIndex] || "";
+    if (!cover) {
+      if (submitBtn) {
+        submitBtn.textContent = "Finding art...";
+        submitBtn.disabled = true;
+      }
+      const auto = await searchCoversOnline(title, rawCategory);
+      cover = auto[0] || fallbackCover(title);
+      if (submitBtn) {
+        submitBtn.textContent = "Add to Shelf";
+        submitBtn.disabled = false;
+      }
+    }
+
+    state[targetShelf] = state[targetShelf] || [];
+    state[targetShelf].unshift({ id: crypto.randomUUID(), title, subtag, cover });
+
+    scheduleCloudSave();
+    activeShelf = targetShelf;
+    document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.type === targetShelf));
+    renderShelf();
+    e.target.reset();
+    closeModals();
+  });
+
+  document.getElementById("deleteItemBtn")?.addEventListener("click", () => {
+    state[activeShelf] = (state[activeShelf] || []).filter(x => x.id !== selectedId);
+    scheduleCloudSave();
+    renderShelf();
+    closeModals();
+  });
+
+  document.getElementById("pickNextBtn")?.addEventListener("click", () => {
+    const list = state[activeShelf] || [];
+    if (!list.length) return;
+    const pick = list[Math.floor(Math.random() * list.length)];
+    openFocus(pick.id);
+  });
+
+  document.getElementById("authBtn")?.addEventListener("click", async () => {
+    if (currentUser && sb) {
+      try { await sb.auth.signOut(); } catch {}
+      return;
+    }
+    document.getElementById("authBackdrop")?.classList.remove("hidden");
+  });
+
+  document.getElementById("authForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!sb) return alert("Supabase client not initialized.");
+    const email = document.getElementById("authEmail").value.trim();
+    const password = document.getElementById("authPassword").value;
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) return alert(error.message);
+    closeModals();
+  });
+
+  document.getElementById("signUpBtn")?.addEventListener("click", async () => {
+    if (!sb) return alert("Supabase client not initialized.");
+    const email = document.getElementById("authEmail").value.trim();
+    const password = document.getElementById("authPassword").value;
+    const { error } = await sb.auth.signUp({
+      email,
+      password,
+      options: { emailRedirectTo: window.location.origin + window.location.pathname }
+    });
+    if (error) return alert(error.message);
+    alert("Account created. Check email if confirmation is enabled.");
+    closeModals();
+  });
+
+  document.getElementById("closeFocusBtn")?.addEventListener("click", closeModals);
+  document.getElementById("closeAddBtn")?.addEventListener("click", closeModals);
+  document.getElementById("closeAuthBtn")?.addEventListener("click", closeModals);
+
+  document.querySelectorAll(".backdrop").forEach(b => {
+    b.addEventListener("click", (e) => {
+      if (e.target === b) closeModals();
+    });
+  });
+
+  if (sb) {
+    try {
+      sb.auth.onAuthStateChange(async (_event, session) => {
+        currentUser = session?.user || null;
+        const authBtn = document.getElementById("authBtn");
+        const status = document.getElementById("userStatus");
+        if (currentUser) {
+          if (authBtn) authBtn.textContent = "Sign Out";
+          if (status) status.textContent = `Signed in as ${currentUser.email}`;
+          await pullCloudState();
+        } else {
+          if (authBtn) authBtn.textContent = "Sign In";
+          if (status) status.textContent = "Local cache (sign in to sync)";
+          renderShelf();
+        }
+      });
+    } catch (err) {
+      setStatus(`Auth listener error: ${err.message}`);
+    }
+  }
+}
+
+function initApp() {
+  bindEvents();
+  renderShelf();
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initApp);
+} else {
+  initApp();
+}
